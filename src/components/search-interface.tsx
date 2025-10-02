@@ -23,7 +23,6 @@ interface SearchState {
 
 export function SearchInterface() {
   const [query, setQuery] = useState('')
-  const [demoMode, setDemoMode] = useState(true) // Demo mode disabled by default
   const [searchState, setSearchState] = useState<SearchState>({
     isSearching: false,
     currentQuery: '',
@@ -77,8 +76,8 @@ export function SearchInterface() {
       }))
 
       try {
-        // Search Twitter with current query (use demo mode if enabled)
-        const searchResults = await searchTwitter(currentQuery, demoMode)
+        // Search Twitter with current query
+        const searchResults = await searchTwitter(currentQuery)
         allResults = [...allResults, ...searchResults]
 
         // Update results in real-time
@@ -134,13 +133,13 @@ export function SearchInterface() {
     }
   }
 
-  const searchTwitter = async (searchQuery: string, demoMode: boolean = false): Promise<TwitterSearchResult[]> => {
+  const searchTwitter = async (searchQuery: string): Promise<TwitterSearchResult[]> => {
     const response = await fetch('/api/search/twitter', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ query: searchQuery, demoMode }),
+      body: JSON.stringify({ query: searchQuery }),
     })
 
     if (!response.ok) {

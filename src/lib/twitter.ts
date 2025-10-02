@@ -1,28 +1,11 @@
 import { TwitterApi } from 'twitter-api-v2'
 import { TwitterSearchResponse, TwitterSearchResult } from '@/types/twitter'
 
-// Create Twitter API client with proper OAuth 2.0 Application-Only auth
+// Create Twitter API client with Bearer Token (simplest approach)
 console.log('🔑 Setting up Twitter API client...')
 
-// For search API, we need OAuth 2.0 Application-Only authentication
-// This requires getting a bearer token using app credentials
-async function getAppOnlyToken(): Promise<string> {
-  if (!process.env.TWITTER_API_KEY || !process.env.TWITTER_API_SECRET) {
-    throw new Error('Twitter API credentials missing')
-  }
-
-  const client = new TwitterApi({
-    appKey: process.env.TWITTER_API_KEY,
-    appSecret: process.env.TWITTER_API_SECRET,
-  })
-
-  // Get app-only bearer token
-  const appOnlyClient = await client.appLogin()
-  return appOnlyClient.bearerToken!
-}
-
-// Initialize client - we'll create it dynamically in the search function
-let appOnlyClient: TwitterApi | null = null
+// Initialize client using Bearer Token
+let client: TwitterApi | null = null
 let requestCount = 0
 
 function logRequest(type: string) {
@@ -32,21 +15,19 @@ function logRequest(type: string) {
 
 export async function searchTweets(query: string, maxResults: number = 20): Promise<TwitterSearchResult[]> {
   try {
-    // Initialize app-only client if not already done
-    if (!appOnlyClient) {
-      console.log('🔑 Initializing Twitter App-Only client...')
-      logRequest('appLogin()')
-      const client = new TwitterApi({
-        appKey: process.env.TWITTER_API_KEY!,
-        appSecret: process.env.TWITTER_API_SECRET!,
-      })
-      appOnlyClient = await client.appLogin()
-      console.log('✅ Twitter App-Only client initialized')
+    // Initialize client if not already done
+    if (!client) {
+      if (!process.env.TWITTER_BEARER_TOKEN) {
+        throw new Error('TWITTER_BEARER_TOKEN environment variable is required')
+      }
+      console.log('🔑 Initializing Twitter client with Bearer Token...')
+      client = new TwitterApi(process.env.TWITTER_BEARER_TOKEN)
+      console.log('✅ Twitter client initialized')
     }
 
     console.log('🔍 Searching Twitter with query:', query)
     logRequest('v2.search()')
-    const response = await appOnlyClient.v2.search(query, {
+    const response = await client.v2.search(query, {
       max_results: Math.min(maxResults, 100), // Twitter API limit
       'tweet.fields': [
         'created_at',

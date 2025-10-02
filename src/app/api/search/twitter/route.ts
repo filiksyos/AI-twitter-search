@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { searchTweets, buildSearchQuery } from '@/lib/twitter'
 import { generateSearchQuery } from '@/lib/ai'
-import { mockTweets } from '@/lib/mock-data'
 
 export async function POST(request: NextRequest) {
   try {
-    const { query, demoMode = false } = await request.json()
+    const { query } = await request.json()
 
     if (!query || typeof query !== 'string') {
       return NextResponse.json(
@@ -14,35 +13,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Demo mode with mock data
-    if (demoMode) {
-      console.log('🎭 Demo mode: Using mock data for query:', query)
-      
-      // Simulate some processing time
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      
-      // Filter mock tweets based on query keywords
-      const queryWords = query.toLowerCase().split(' ')
-      const filteredMockTweets = mockTweets.filter(tweet => 
-        queryWords.some(word => 
-          tweet.text.toLowerCase().includes(word) ||
-          tweet.author.name.toLowerCase().includes(word) ||
-          tweet.author.username.toLowerCase().includes(word)
-        )
-      )
-
-      return NextResponse.json({
-        results: filteredMockTweets.length > 0 ? filteredMockTweets : mockTweets,
-        query: query,
-        originalQuery: query,
-        resultCount: filteredMockTweets.length > 0 ? filteredMockTweets.length : mockTweets.length,
-        demoMode: true
-      })
-    }
-
-    // Real Twitter API mode
     // Check if required environment variables are set
-    if (!process.env.TWITTER_API_KEY || !process.env.TWITTER_API_SECRET) {
+    if (!process.env.TWITTER_BEARER_TOKEN) {
       return NextResponse.json(
         { error: 'Twitter API configuration is missing' },
         { status: 500 }
